@@ -1,8 +1,8 @@
+
 <script setup>
-import { reactive, ref } from 'vue'
+import { reactive, ref, computed } from 'vue'
 
 const form = reactive({
-  name: '',
   experience: '',
   interests: []
 })
@@ -10,14 +10,36 @@ const form = reactive({
 const errorMessage = ref('')
 const successMessage = ref('')
 
-function submitForm() {
+const experienceLabels = {
+  beginner: 'Beginner',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced'
+}
+
+const interestOptions = [
+  { value: 'web', label: 'Web Development', icon: '🌐' },
+  { value: 'ai', label: 'Artificial Intelligence', icon: '🤖' },
+  { value: 'data', label: 'Data Science', icon: '📊' },
+  { value: 'cybersecurity', label: 'Cybersecurity', icon: '🔐' }
+]
+
+const selectedExperience = computed(() => {
+  return experienceLabels[form.experience] || ''
+})
+
+const selectedInterests = computed(() => {
+  return interestOptions.filter(item =>
+    form.interests.includes(item.value)
+  )
+})
+
+function clearMessages() {
   errorMessage.value = ''
   successMessage.value = ''
+}
 
-  if (!form.name.trim()) {
-    errorMessage.value = 'Please enter your name.'
-    return
-  }
+function submitForm() {
+  clearMessages()
 
   if (!form.experience) {
     errorMessage.value = 'Please select your experience level.'
@@ -30,258 +52,471 @@ function submitForm() {
   }
 
   successMessage.value =
-    `Thank you, ${form.name}! Your preferences have been saved.`
+    'Your preferences have been submitted successfully.'
+}
+
+function resetForm() {
+  form.experience = ''
+  form.interests = []
+
+  clearMessages()
 }
 </script>
 
 <template>
-  <main>
-    <h1>IT Specialization Preferences</h1>
+  <main class="preferences-card">
 
-    <form @submit.prevent="submitForm">
-      <div>
-        <label for="name">Your name:</label>
-        <input
-          id="name"
-          v-model="form.name"
-          type="text"
-          placeholder="Enter your name"
-          required
-        />
-      </div>
+    <header class="form-header">
+    </header>
 
-      <div>
-        <label for="experience">Experience level:</label>
+    <form @submit.prevent="submitForm" @change="clearMessages">
+
+      <!-- Experience Level -->
+      <div class="form-group">
+        <label for="experience">
+          Experience Level
+          <span class="required">*</span>
+        </label>
+
         <select
           id="experience"
           v-model="form.experience"
           required
         >
-          <option disabled value="">Choose your level</option>
+          <option disabled value="">
+            Choose your experience level
+          </option>
+
           <option value="beginner">Beginner</option>
           <option value="intermediate">Intermediate</option>
           <option value="advanced">Advanced</option>
         </select>
       </div>
 
-      <fieldset>
-        <legend>Choose your interests:</legend>
+      <!-- Interests -->
+      <fieldset class="interests-section">
+        <legend>
+          Choose Your Interests
+          <span class="required">*</span>
+        </legend>
 
-        <label>
-          <input
-            v-model="form.interests"
-            type="checkbox"
-            value="web"
-          />
-          Web Development
-        </label>
+        <p class="section-description">
+          Select one or more areas that interest you.
+        </p>
 
-        <label>
-          <input
-            v-model="form.interests"
-            type="checkbox"
-            value="ai"
-          />
-          Artificial Intelligence
-        </label>
+        <div class="interests-grid">
 
-        <label>
-          <input
-            v-model="form.interests"
-            type="checkbox"
-            value="data"
-          />
-          Data Science
-        </label>
+          <label
+            v-for="item in interestOptions"
+            :key="item.value"
+            class="interest-option"
+            :class="{
+              selected: form.interests.includes(item.value)
+            }"
+          >
+            <input
+              v-model="form.interests"
+              type="checkbox"
+              :value="item.value"
+            />
 
-        <label>
-          <input
-            v-model="form.interests"
-            type="checkbox"
-            value="cybersecurity"
-          />
-          Cybersecurity
-        </label>
+            <span class="interest-icon">
+              {{ item.icon }}
+            </span>
+
+            <span class="interest-name">
+              {{ item.label }}
+            </span>
+
+            <span
+              v-if="form.interests.includes(item.value)"
+              class="check-icon"
+              aria-hidden="true"
+            >
+              ✓
+            </span>
+          </label>
+
+        </div>
+
+        <p class="selection-count">
+          {{ form.interests.length }} interest(s) selected
+        </p>
       </fieldset>
 
-      <p v-if="errorMessage" role="alert">
+      <!-- Error Message -->
+      <div
+        v-if="errorMessage"
+        class="message error-message"
+        role="alert"
+      >
+        <span>⚠</span>
         {{ errorMessage }}
-      </p>
+      </div>
 
-      <p v-if="successMessage" role="status">
+      <!-- Success Message -->
+      <div
+        v-if="successMessage"
+        class="message success-message"
+        role="status"
+      >
+        <span>✓</span>
         {{ successMessage }}
-      </p>
+      </div>
 
-      <button type="submit">Submit Preferences</button>
+      <!-- Actions -->
+      <div class="form-actions">
+
+        <button type="submit" class="submit-button">
+          Submit Preferences
+          <span>→</span>
+        </button>
+
+        <button
+          type="button"
+          class="reset-button"
+          @click="resetForm"
+        >
+          Reset Form
+        </button>
+
+      </div>
+
     </form>
 
-    <section v-if="successMessage">
-      <h2>Your Submitted Data</h2>
-      <p>Name: {{ form.name }}</p>
-      <p>Experience: {{ form.experience }}</p>
-      <p>Interests: {{ form.interests.join(', ') }}</p>
+    <!-- Submitted Data -->
+    <section
+      v-if="successMessage"
+      class="results-section"
+      aria-live="polite"
+    >
+      <h2>Your Submitted Preferences</h2>
+
+      <div class="result-item">
+        <span class="result-label">Experience Level</span>
+        <span class="result-value">
+          {{ selectedExperience }}
+        </span>
+      </div>
+
+      <div class="result-item">
+        <span class="result-label">Selected Interests</span>
+
+        <div class="selected-interests">
+          <span
+            v-for="item in selectedInterests"
+            :key="item.value"
+            class="interest-tag"
+          >
+            {{ item.icon }} {{ item.label }}
+          </span>
+        </div>
+      </div>
+
     </section>
+
   </main>
 </template>
 
 <style scoped>
-main {
-  --jet-black: #090D16;
-  --cerulean-blue: #008ED6;
-  --neon-rose: #FF2D95;
-  --text-primary: #EAF2FF;
-  --text-secondary: #A8B9D6;
-  --card-bg: #101827;
-  --border-color: #203B5C;
+.preferences-card {
+  --background: #101827;
+  --dark: #090D16;
+  --blue: #008ED6;
+  --pink: #FF2D95;
+  --text: #EAF2FF;
+  --muted: #A8B9D6;
+  --border: #203B5C;
 
-  max-width: 600px;
+  width: 100%;
+  max-width: 650px;
+  box-sizing: border-box;
   margin: 40px auto;
-  padding: 28px;
-  color: var(--text-primary);
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 18px;
-  box-shadow: 0 0 28px rgba(0, 142, 214, 0.12);
+  padding: 30px;
+
+  color: var(--text);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+
+  box-shadow: 0 0 30px rgba(0, 142, 214, 0.12);
 }
 
-h1,
-h2,
-legend {
-  color: var(--text-primary);
+.form-header {
+  text-align: center;
+  margin-bottom: 32px;
 }
 
-h1 {
+.header-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 14px;
+
+  color: white;
+  background: linear-gradient(135deg, var(--blue), var(--pink));
+  border-radius: 14px;
+  font-size: 25px;
+}
+
+.form-header h1 {
+  margin: 0 0 12px;
   font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.form-header p,
+.section-description {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.form-group {
   margin-bottom: 28px;
 }
 
-form > div {
-  margin-bottom: 22px;
+.form-group > label,
+.interests-section legend {
+  display: block;
+  margin-bottom: 12px;
+  font-weight: 700;
+  font-size: 1rem;
 }
 
-label,
-legend {
-  font-weight: 600;
+.required {
+  color: var(--pink);
 }
 
-input[type="text"],
 select {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  margin-top: 9px;
-  padding: 13px;
-  color: var(--text-primary);
-  background: var(--jet-black);
-  border: 1px solid var(--border-color);
-  border-radius: 9px;
+  padding: 14px;
+
+  color: var(--text);
+  background: var(--dark);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+
   font: inherit;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  cursor: pointer;
 }
 
-input::placeholder {
-  color: var(--text-secondary);
+select:focus-visible,
+button:focus-visible,
+.interest-option:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
 }
 
-input:focus,
-select:focus {
-  outline: none;
-  border-color: var(--cerulean-blue);
-  box-shadow: 0 0 0 3px rgba(0, 142, 214, 0.18);
+.interests-section {
+  min-width: 0;
+  margin: 0 0 26px;
+  padding: 20px;
+
+  background: var(--dark);
+  border: 1px solid var(--border);
+  border-radius: 14px;
 }
 
-select option {
-  background: var(--jet-black);
-  color: var(--text-primary);
+.interests-section legend {
+  padding: 0 8px;
 }
 
-fieldset {
+.section-description {
+  margin: 0 0 18px;
+  font-size: 0.9rem;
+}
+
+.interests-grid {
   display: grid;
-  gap: 14px;
-  margin: 24px 0;
-  padding: 18px;
-  background: var(--jet-black);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
-fieldset legend {
-  padding: 0 6px;
-}
-
-fieldset label {
+.interest-option {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--text-secondary);
+
+  min-height: 58px;
+  padding: 12px;
+
+  color: var(--muted);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+
   cursor: pointer;
+  transition: 0.2s ease;
 }
 
-input[type="checkbox"] {
+.interest-option:hover {
+  border-color: var(--blue);
+  transform: translateY(-2px);
+}
+
+.interest-option.selected {
+  color: var(--text);
+  background: rgba(0, 142, 214, 0.12);
+  border-color: var(--pink);
+}
+
+.interest-option input {
   width: 17px;
   height: 17px;
-  accent-color: var(--neon-rose);
+  accent-color: var(--pink);
   cursor: pointer;
 }
 
-button {
-  width: 100%;
+.interest-icon {
+  font-size: 20px;
+}
+
+.interest-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.check-icon {
+  margin-left: auto;
+  color: var(--pink);
+  font-weight: 800;
+}
+
+.selection-count {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
   padding: 14px;
-  color: white;
-  background: var(--neon-rose);
-  border: none;
   border-radius: 10px;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  line-height: 1.5;
 }
 
-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 20px rgba(255, 45, 149, 0.3);
-}
-
-button:focus-visible {
-  outline: 2px solid var(--cerulean-blue);
-  outline-offset: 4px;
-}
-
-p[role="alert"] {
+.error-message {
   color: #FF8B8B;
-  margin: 14px 0;
+  background: rgba(255, 80, 80, 0.08);
+  border: 1px solid rgba(255, 80, 80, 0.3);
 }
 
-p[role="status"] {
-  padding: 12px;
+.success-message {
   color: #5DE6C1;
   background: rgba(20, 184, 166, 0.08);
   border: 1px solid rgba(20, 184, 166, 0.3);
-  border-radius: 9px;
 }
 
-section {
-  margin-top: 24px;
-  padding: 18px;
-  background: var(--jet-black);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  overflow-wrap: anywhere;
+.form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-section h2 {
-  color: var(--cerulean-blue);
+.submit-button,
+.reset-button {
+  width: 100%;
+  padding: 14px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.submit-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+
+  color: white;
+  background: linear-gradient(100deg, var(--blue), var(--pink));
+  border: none;
+}
+
+.submit-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 20px rgba(255, 45, 149, 0.25);
+}
+
+.reset-button {
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+.reset-button:hover {
+  color: white;
+  border-color: var(--blue);
+}
+
+.results-section {
+  margin-top: 28px;
+  padding: 20px;
+
+  background: var(--dark);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.results-section h2 {
+  margin: 0 0 20px;
+  color: var(--blue);
   font-size: 1.2rem;
 }
 
+.result-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.result-label {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.result-value {
+  font-weight: 700;
+}
+
+.selected-interests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.interest-tag {
+  padding: 8px 12px;
+  color: var(--text);
+  background: rgba(0, 142, 214, 0.12);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 0.85rem;
+}
+
 @media (max-width: 640px) {
-  main {
-    margin: 20px 12px;
+  .preferences-card {
+    margin: 20px auto;
     padding: 20px 16px;
   }
 
-  h1 {
-    font-size: 1.5rem;
+  .form-header h1 {
+    font-size: 1.45rem;
+  }
+
+  .interests-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>
