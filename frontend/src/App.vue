@@ -158,20 +158,34 @@ async function handleLogout() {
       class="main-header"
     >
 
-      <!-- BRAND -->
-      <RouterLink
-        to="/"
-        class="brand"
-      >
-        <span class="brand-icon">
-          IT
-        </span>
+      <!-- BRAND + LOGOUT -->
+      <div class="brand-group">
 
-        <span class="brand-text">
-          <strong>PathFinder</strong>
-          <small>IT Specialization Recommender</small>
-        </span>
-      </RouterLink>
+        <RouterLink
+          to="/"
+          class="brand"
+        >
+          <span class="brand-icon">
+            IT
+          </span>
+
+          <span class="brand-text">
+            <strong>PathFinder</strong>
+            <small>IT Specialization Recommender</small>
+          </span>
+        </RouterLink>
+
+        <button
+          class="logout-button"
+          type="button"
+          @click="handleLogout"
+          aria-label="Logout"
+          title="Logout"
+        >
+          <span>↪</span>
+        </button>
+
+      </div>
 
       <!-- NAVIGATION -->
       <nav
@@ -200,16 +214,6 @@ async function handleLogout() {
           </span>
         </RouterLink>
       </nav>
-
-      <!-- LOGOUT -->
-      <button
-        class="logout-button"
-        type="button"
-        @click="handleLogout"
-      >
-        <span>↪</span>
-        Logout
-      </button>
 
     </header>
 
@@ -285,6 +289,17 @@ a {
   z-index: 1000;
 
   backdrop-filter: blur(18px);
+}
+
+/* ==========================================
+   BRAND GROUP
+========================================== */
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 /* ==========================================
@@ -391,28 +406,26 @@ a {
 }
 
 /* ==========================================
-   LOGOUT BUTTON
+   LOGOUT ICON BUTTON
 ========================================== */
 
 .logout-button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-
-  padding: 10px 15px;
 
   border: 1px solid #f472b655;
   border-radius: 9px;
 
-  background: #f472b60c;
+  background: transparent;
   color: #f9a8d4;
 
-  font-size: 13px;
-  font-weight: 700;
-
+  font-size: 22px;
   cursor: pointer;
-  white-space: nowrap;
   flex-shrink: 0;
 
   transition: all 0.2s ease;
@@ -422,7 +435,14 @@ a {
   color: white;
   background: #be185d;
   border-color: #be185d;
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+}
+
+.logout-button:focus-visible,
+.nav-link:focus-visible,
+.brand:focus-visible {
+  outline: 2px solid #ec4899;
+  outline-offset: 3px;
 }
 
 /* ==========================================
@@ -469,13 +489,14 @@ a {
     gap: 12px;
   }
 
-  .brand {
+  .brand-group {
     width: 100%;
     justify-content: center;
   }
 
   .main-navigation {
     flex: 1;
+    justify-content: center;
   }
 }
 
@@ -489,13 +510,39 @@ a {
     padding: 12px 3%;
   }
 
+  .brand-group {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .brand-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .brand-text strong {
+    font-size: 14px;
+  }
+
+  .brand-text small {
+    font-size: 9px;
+  }
+
+  .logout-button {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+
   .main-navigation {
     width: 100%;
+    flex: none;
     gap: 3px;
   }
 
   .nav-link {
-    padding: 9px 8px;
+    flex: 1;
+    padding: 9px 6px;
     font-size: 11px;
   }
 
@@ -503,12 +550,31 @@ a {
     display: none;
   }
 
-  .logout-button {
-    padding: 8px 13px;
-  }
-
   .global-footer {
     min-height: 60px;
+  }
+}
+
+/* ==========================================
+   EXTRA SMALL MOBILE
+========================================== */
+
+@media (max-width: 380px) {
+  .brand-group {
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-text small {
+    display: none;
+  }
+
+  .nav-link {
+    padding: 9px 4px;
+    font-size: 10px;
   }
 }
 </style>

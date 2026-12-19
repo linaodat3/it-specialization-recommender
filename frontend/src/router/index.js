@@ -39,7 +39,25 @@ const router = createRouter({
       path: '/quiz',
       name: 'quiz',
       component: QuizView,
-      meta: { requiresAuth: true }
+      meta: { requiresAuth: true },
+
+      // Quiz can only be opened after clicking Start Quiz.
+      beforeEnter: () => {
+        const accessGranted =
+          sessionStorage.getItem('quizStarted') === 'true'
+
+        if (!accessGranted) {
+          return {
+            name: 'home',
+            hash: '#start'
+          }
+        }
+
+        // Consume the one-time permission.
+        sessionStorage.removeItem('quizStarted')
+
+        return true
+      }
     },
     {
       path: '/specializations',
@@ -66,7 +84,6 @@ const router = createRouter({
       component: ResultsView,
       meta: { requiresAuth: true },
 
-      // Check saved quiz attempts from the backend
       beforeEnter: async () => {
         try {
           const response = await getQuizAttempts()
@@ -79,24 +96,28 @@ const router = createRouter({
             return true
           }
 
-          return { name: 'quiz' }
+          return {
+            name: 'home',
+            hash: '#start'
+          }
         } catch (error) {
           console.error('Failed to verify quiz attempts:', error)
 
-          return { name: 'quiz' }
+          return {
+            name: 'home',
+            hash: '#start'
+          }
         }
       }
     }
   ]
 })
 
-// Authentication Guard
+// Authentication and navigation protection
 router.beforeEach((to) => {
-  const authenticated = isAuthenticated()
-
   if (
     to.matched.some(route => route.meta.requiresAuth) &&
-    !authenticated
+    !isAuthenticated()
   ) {
     return { name: 'login' }
   }

@@ -3,11 +3,15 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getQuestions } from '../services/quizService'
-import { getQuizAttempts } from '../http-client'
+import {
+  getQuizAttempts,
+  isAuthenticated
+} from '../http-client'
 
 const router = useRouter()
 
-const userName = ref(localStorage.getItem('userName') || '')
+const userName = ref('')
+const accountName = ref('')
 const nameInput = ref(null)
 
 const canViewResults = ref(false)
@@ -17,13 +21,56 @@ const errorMessage = ref('')
 const totalQuestions = getQuestions().length
 const totalSpecializations = 5
 
+// Get the logged-in user's name
+function getAccountName() {
+  try {
+    const savedUser = localStorage.getItem('user')
+
+    if (!savedUser) return ''
+
+    const user = JSON.parse(savedUser)
+
+    if (!user || typeof user !== 'object') return ''
+
+    const fullName =
+      user.name ||
+      user.fullName ||
+      user.username ||
+      [user.firstName, user.lastName].filter(Boolean).join(' ')
+
+    return typeof fullName === 'string'
+      ? fullName.trim()
+      : ''
+  } catch (error) {
+    console.error('Unable to read user information:', error)
+    return ''
+  }
+}
+
 onMounted(async () => {
+  // Require authentication
+  if (!isAuthenticated()) {
+    router.replace({ name: 'login' })
+    return
+  }
+
+  // Load account name
+  const name = getAccountName()
+
+  if (name) {
+    accountName.value = name
+    userName.value = name
+  }
+
+  // Check previous quiz attempts
   try {
     const response = await getQuizAttempts()
+
     canViewResults.value =
       Array.isArray(response?.attempts) &&
       response.attempts.length > 0
-  } catch {
+  } catch (error) {
+    console.error('Failed to load quiz attempts:', error)
     canViewResults.value = false
   }
 })
@@ -34,18 +81,30 @@ function focusName() {
     block: 'center'
   })
 
-  setTimeout(() => nameInput.value?.focus(), 400)
+  setTimeout(() => {
+    if (!accountName.value) {
+      nameInput.value?.focus()
+    }
+  }, 400)
 }
 
 function exploreSpecializations() {
   router.push({ name: 'specializations' })
 }
 
+// Start quiz only after the user clicks Start Quiz
 async function startQuiz() {
   errorMessage.value = ''
 
+  // Check authentication
+  if (!isAuthenticated()) {
+    router.replace({ name: 'login' })
+    return
+  }
+
   const name = userName.value.trim()
 
+  // Validate name
   if (!name || name.length < 2) {
     errorMessage.value = 'Please enter at least 2 characters.'
     nameInput.value?.focus()
@@ -56,8 +115,22 @@ async function startQuiz() {
 
   try {
     localStorage.setItem('userName', name)
-    await router.push({ name: 'quiz' })
-  } catch {
+
+    // Grant one-time permission to enter the quiz
+    sessionStorage.setItem('quizStarted', 'true')
+
+    const navigationFailure = await router.push({
+      name: 'quiz'
+    })
+
+    if (navigationFailure) {
+      sessionStorage.removeItem('quizStarted')
+      errorMessage.value = 'Unable to open the quiz. Please try again.'
+    }
+  } catch (error) {
+    sessionStorage.removeItem('quizStarted')
+
+    console.error('Unable to open quiz:', error)
     errorMessage.value = 'Unable to open the quiz. Please try again.'
   } finally {
     loading.value = false
@@ -65,6 +138,11 @@ async function startQuiz() {
 }
 
 function openResults() {
+  if (!isAuthenticated()) {
+    router.replace({ name: 'login' })
+    return
+  }
+
   router.push({ name: 'results' })
 }
 </script>
@@ -78,7 +156,7 @@ function openResults() {
 
       <h1>
         Find your place<br />
-        in <span>technology.</span>
+        in <span>technology</span>
       </h1>
 
       <p>
@@ -91,7 +169,10 @@ function openResults() {
           Get started <span>→</span>
         </button>
 
-        <button class="text-button" @click="exploreSpecializations">
+        <button
+          class="text-button"
+          @click="exploreSpecializations"
+        >
           Explore fields
         </button>
       </div>
@@ -130,12 +211,22 @@ function openResults() {
           ref="nameInput"
           v-model="userName"
           type="text"
-          placeholder="Your name"
+          :placeholder="accountName ? '' : 'Your name'"
           autocomplete="given-name"
           maxlength="50"
+          :readonly="Boolean(accountName)"
+          required
         />
 
-        <p v-if="errorMessage" class="error-message" role="alert">
+        <p v-if="accountName" class="account-note">
+          Your name is taken from your account.
+        </p>
+
+        <p
+          v-if="errorMessage"
+          class="error-message"
+          role="alert"
+        >
           {{ errorMessage }}
         </p>
 
@@ -158,7 +249,6 @@ function openResults() {
       </button>
     </section>
 
-    
   </main>
 </template>
 
@@ -343,8 +433,19 @@ function openResults() {
   border-color: var(--accent);
 }
 
+.start-section input:read-only {
+  opacity: 0.85;
+  cursor: default;
+}
+
 .start-section input::placeholder {
   color: #718096;
+}
+
+.account-note {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .submit-button {
@@ -362,23 +463,6 @@ function openResults() {
   display: block;
   margin-top: 16px;
   color: var(--accent);
-}
-
-/* Minimal centered watermark */
-footer {
-  max-width: 1000px;
-  min-height: 80px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-top: 1px solid var(--border);
-}
-
-footer small {
-  color: #718096;
-  font-size: 11px;
-  letter-spacing: 0.4px;
 }
 
 /* Responsive */
@@ -429,10 +513,6 @@ footer small {
 
   .section-heading h2 {
     font-size: 24px;
-  }
-
-  footer {
-    min-height: 70px;
   }
 }
 </style>
