@@ -1,52 +1,49 @@
 # IT Specialization Recommender
 
-A full-stack web application that helps users explore IT specializations, identify areas of interest, and organize their learning through a personalized task plan.
+A full-stack web application that helps users explore IT specializations, identify areas of interest, and organize their learning journey through a personalized task plan.
 
-## Overview
+## Tech Stack
 
-The IT Specialization Recommender provides an interactive platform for exploring different technology fields and managing learning activities.
-
-The application uses a Vue.js frontend connected to a Node.js and Express backend, with MongoDB for data storage and JWT-based authentication.
-
-## Features
-
-- **User Authentication:** User registration and login.
-- **Specialization Preferences:** Select experience levels and areas of interest.
-- **IT Specializations:** Browse available specializations and view their details.
-- **Learning Plan:** Organize learning activities and track tasks.
-- **Task Management:** Create, view, update, and delete learning tasks.
-- **Protected API Routes:** Authentication middleware protects user-specific resources.
-- **Responsive Interface:** A modern interface built with Vue.js.
-
-## Technologies Used
-
-### Frontend
-- Vue 3
+**Frontend**
+- Vue.js 3
 - Vue Router
 - Vite
 - JavaScript
-- CSS
 
-### Backend
+**Backend**
 - Node.js
 - Express.js
 - MongoDB
 - Mongoose
-- JSON Web Tokens (JWT)
-- bcryptjs
-- CORS
+- JWT Authentication
+
+## Features
+
+- User registration and login.
+- JWT-based authentication.
+- Browse available IT specializations.
+- View specialization details.
+- Submit preferences through a specialization form.
+- Create, view, update, and delete learning tasks.
+- Manage learning tasks through a dedicated learning plan.
+- RESTful API architecture.
+- Responsive frontend interface.
 
 ## Project Structure
 
 ```text
 IT-Specialization-Recommender/
-│
 ├── backend/
 │   ├── config/
+│   │   └── db.js
 │   ├── controllers/
 │   ├── middleware/
+│   │   └── authMiddleware.js
 │   ├── models/
 │   ├── routes/
+│   │   ├── authRoutes.js
+│   │   ├── specializationRoutes.js
+│   │   └── taskRoutes.js
 │   ├── server.js
 │   └── package.json
 │
@@ -63,22 +60,20 @@ IT-Specialization-Recommender/
 
 ## Requirements
 
-- Node.js compatible with the frontend requirements (Node.js 22.18+ or 24.12+).
-- npm
+- Node.js (22.18.0 or later, or 24.12.0 or later).
+- npm.
 - MongoDB database (MongoDB Atlas or a local MongoDB instance).
 
 ## Installation and Setup
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/linaodat3/it-specialization-recommender.git
 cd it-specialization-recommender
 ```
 
-### 2. Configure the Backend
-
-Navigate to the backend directory:
+### 2. Configure the backend
 
 ```bash
 cd backend
@@ -102,13 +97,13 @@ Start the backend:
 node server.js
 ```
 
-The backend will run at:
+The API runs at:
 
 `http://localhost:3000`
 
-### 3. Configure the Frontend
+### 3. Configure the frontend
 
-Open a second terminal and navigate to the frontend directory:
+Open a second terminal:
 
 ```bash
 cd frontend
@@ -116,45 +111,85 @@ npm install
 npm run dev
 ```
 
-Open the local URL displayed by Vite in your terminal. It is usually:
+Open the local URL displayed by Vite, usually:
 
 `http://localhost:5173`
 
-## API Overview
+## API Endpoints
 
-The backend provides the following API route groups:
+Base URL: `http://localhost:3000`
 
-| Endpoint | Description |
+### Health Check
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Check API availability |
+
+### Authentication
+
+| Method | Endpoint | Description | Authentication |
+|---|---|---|---|
+| POST | `/api/auth/register` | Register a new user | Not required |
+| POST | `/api/auth/login` | Log in a user | Not required |
+
+### Specializations
+
+| Method | Endpoint | Description | Authentication |
+|---|---|---|---|
+| GET | `/api/specializations` | Get all specializations | Not required |
+| GET | `/api/specializations/:id` | Get a specialization by ID | Not required |
+| POST | `/api/specializations` | Create a specialization | Required |
+| PUT | `/api/specializations/:id` | Update a specialization | Required |
+| DELETE | `/api/specializations/:id` | Delete a specialization | Required |
+
+### Learning Tasks
+
+| Method | Endpoint | Description | Authentication |
+|---|---|---|---|
+| GET | `/api/tasks` | Get all tasks for the authenticated user | Required |
+| GET | `/api/tasks/:id` | Get a task by ID | Required |
+| POST | `/api/tasks` | Create a task | Required |
+| PUT | `/api/tasks/:id` | Update a task | Required |
+| DELETE | `/api/tasks/:id` | Delete a task | Required |
+
+Protected endpoints require a JWT access token in the request header:
+
+```http
+Authorization: Bearer YOUR_ACCESS_TOKEN
+```
+
+## Available Frontend Scripts
+
+Run these commands from the `frontend` directory:
+
+| Command | Description |
 |---|---|
-| `/api/health` | Backend health check |
-| `/api/auth` | Authentication |
-| `/api/specializations` | Specialization data |
-| `/api/tasks` | Learning task management |
+| `npm run dev` | Start the development server |
+| `npm run build` | Build the production version |
+| `npm run preview` | Preview the production build |
 
-The tasks and other protected resources use JWT authentication where required.
+## Validation
 
-## Verification
-
-The following checks were completed during development:
+The project has been checked through:
 
 - Backend JavaScript syntax validation.
 - Frontend production build.
+- Backend health endpoint verification.
 - User registration and login testing.
 - Specialization browsing and details testing.
-- Learning plan functionality.
-- Task creation, updating, and deletion.
-- GitHub repository synchronization.
+- Learning task CRUD testing.
+
+## Security Notes
+
+- Authentication uses JSON Web Tokens (JWT).
+- Protected API routes validate the token using authentication middleware.
+- Environment variables are used for sensitive configuration.
+- Never publish database credentials or secret keys.
 
 ## Author
 
 **Lina Odat**
 
-Computer Science (Expected Graduation 2027)
-
 GitHub: [linaodat3](https://github.com/linaodat3)
 
 Repository: [IT Specialization Recommender](https://github.com/linaodat3/it-specialization-recommender)
-
----
-
-*Developed as part of a Full-Stack Development training project.*
