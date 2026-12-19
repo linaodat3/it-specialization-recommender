@@ -243,3 +243,35 @@ export async function deleteTask(id) {
     'Failed to delete task'
   )
 }
+
+// ==========================================
+// QUIZ ATTEMPTS API
+// ==========================================
+
+const QUIZ_ATTEMPTS_API_URL = 'http://localhost:3000/api/quiz-attempts'
+
+// POST: Save a completed quiz attempt
+export async function saveQuizAttempt(attemptData) {
+  const response = await fetch(QUIZ_ATTEMPTS_API_URL, {
+    method: 'POST',
+    headers: getAuthHeaders(true),
+    body: JSON.stringify(attemptData)
+  })
+
+  return await handleResponse(
+    response,
+    'Failed to save quiz attempt'
+  )
+}
+
+// GET: Fetch all quiz attempts for the logged-in user
+export async function getQuizAttempts() {
+  const response = await fetch(QUIZ_ATTEMPTS_API_URL, {
+    headers: getAuthHeaders()
+  })
+
+  return await handleResponse(
+    response,
+    'Failed to fetch quiz attempts'
+  )
+}

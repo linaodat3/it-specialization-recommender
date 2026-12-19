@@ -1,3 +1,12 @@
+
+const specializations = [
+  'Computer Science',
+  'Data Science',
+  'Cybersecurity',
+  'Artificial Intelligence',
+  'Test Specialization'
+]
+
 const questions = [
   {
     question: 'Which type of technology work sounds most interesting to you?',
@@ -91,6 +100,71 @@ const questions = [
   }
 ]
 
+// Each answer has a primary score and may contribute
+// a smaller score to a related specialization.
+const answerWeights = [
+  [
+    { 'Computer Science': 3, 'Test Specialization': 1 },
+    { 'Data Science': 3, 'Artificial Intelligence': 1 },
+    { 'Cybersecurity': 3 },
+    { 'Computer Science': 3, 'Cybersecurity': 1 }
+  ],
+  [
+    { 'Computer Science': 2, 'Test Specialization': 2 },
+    { 'Data Science': 3 },
+    { 'Cybersecurity': 3 },
+    { 'Computer Science': 2, 'Cybersecurity': 1 }
+  ],
+  [
+    { 'Computer Science': 3 },
+    { 'Computer Science': 3, 'Artificial Intelligence': 1 },
+    { 'Artificial Intelligence': 3, 'Data Science': 1 },
+    { 'Test Specialization': 3, 'Computer Science': 1 }
+  ],
+  [
+    { 'Computer Science': 2, 'Test Specialization': 2 },
+    { 'Data Science': 3 },
+    { 'Cybersecurity': 3 },
+    { 'Test Specialization': 3 }
+  ],
+  [
+    { 'Computer Science': 3 },
+    { 'Artificial Intelligence': 3, 'Data Science': 1 },
+    { 'Cybersecurity': 3 },
+    { 'Test Specialization': 3, 'Computer Science': 1 }
+  ],
+  [
+    { 'Computer Science': 3, 'Data Science': 1 },
+    { 'Computer Science': 3 },
+    { 'Cybersecurity': 3 },
+    { 'Computer Science': 2, 'Artificial Intelligence': 1 }
+  ],
+  [
+    { 'Computer Science': 2, 'Cybersecurity': 1 },
+    { 'Artificial Intelligence': 3, 'Data Science': 1 },
+    { 'Test Specialization': 3 },
+    { 'Cybersecurity': 2, 'Computer Science': 1 }
+  ],
+  [
+    { 'Computer Science': 2, 'Test Specialization': 1 },
+    { 'Data Science': 3 },
+    { 'Cybersecurity': 3 },
+    { 'Computer Science': 3 }
+  ],
+  [
+    { 'Computer Science': 3, 'Test Specialization': 1 },
+    { 'Artificial Intelligence': 3, 'Data Science': 1 },
+    { 'Cybersecurity': 3 },
+    { 'Test Specialization': 3, 'Computer Science': 1 }
+  ],
+  [
+    { 'Computer Science': 3 },
+    { 'Data Science': 3 },
+    { 'Cybersecurity': 2, 'Computer Science': 1 },
+    { 'Test Specialization': 3 }
+  ]
+]
+
 export function getQuestions() {
   return questions
 }
@@ -99,42 +173,51 @@ export function getQuizTitle() {
   return 'IT Specialization Recommender'
 }
 
-// Calculate the recommended IT specialization
-export function getRecommendedSpecialization(answers) {
-  const scores = {
-    'Computer Science': 0,
-    'Data Science': 0,
-    'Cybersecurity': 0,
-    'Artificial Intelligence': 0
-  }
+export function getSpecializationScores(answers) {
+  const scores = Object.fromEntries(
+    specializations.map(name => [name, 0])
+  )
 
-  // Each answer contributes one point to its matching specialization.
-  const answerMapping = [
-    ['Computer Science', 'Data Science', 'Cybersecurity', 'Computer Science'],
-    ['Computer Science', 'Data Science', 'Cybersecurity', 'Computer Science'],
-    ['Computer Science', 'Computer Science', 'Artificial Intelligence', 'Computer Science'],
-    ['Computer Science', 'Data Science', 'Cybersecurity', 'Computer Science'],
-    ['Computer Science', 'Artificial Intelligence', 'Computer Science', 'Computer Science'],
-    ['Computer Science', 'Computer Science', 'Cybersecurity', 'Computer Science'],
-    ['Computer Science', 'Artificial Intelligence', 'Computer Science', 'Computer Science'],
-    ['Computer Science', 'Data Science', 'Cybersecurity', 'Computer Science'],
-    ['Computer Science', 'Artificial Intelligence', 'Cybersecurity', 'Computer Science'],
-    ['Computer Science', 'Data Science', 'Computer Science', 'Computer Science']
-  ]
+  let answeredCount = 0
 
   answers.forEach((answer, questionIndex) => {
-    const questionMapping = answerMapping[questionIndex]
+    const question = questions[questionIndex]
+    const mappings = answerWeights[questionIndex]
 
-    if (!questionMapping) return
+    if (!question || !mappings || !answer) return
 
-    const answerIndex = questions[questionIndex].answers.indexOf(answer)
+    const answerIndex = question.answers.indexOf(answer)
 
-    if (answerIndex !== -1) {
-      const specialization = questionMapping[answerIndex]
-      scores[specialization]++
-    }
+    if (answerIndex === -1) return
+
+    answeredCount++
+
+    const weights = mappings[answerIndex]
+
+    Object.entries(weights).forEach(([name, points]) => {
+      scores[name] += points
+    })
   })
 
-  return Object.entries(scores)
-    .sort((a, b) => b[1] - a[1])[0][0]
+  if (answeredCount === 0) {
+    return []
+  }
+
+  const maximumScore = answeredCount * 3
+
+  return specializations
+    .map(name => ({
+      name,
+      score: scores[name],
+      percentage: Math.round(
+        (scores[name] / maximumScore) * 100
+      )
+    }))
+    .sort((a, b) => b.percentage - a.percentage)
+}
+
+export function getRecommendedSpecialization(answers) {
+  const results = getSpecializationScores(answers)
+
+  return results.length > 0 ? results[0].name : ''
 }

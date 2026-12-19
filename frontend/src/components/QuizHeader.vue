@@ -6,7 +6,4 @@ const quizTitle = quizService.getQuizTitle()
 </script>
 
 <template>
-  <header>
-    <h1>{{ quizTitle }}</h1>
-  </header>
 </template>

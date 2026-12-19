@@ -1,138 +1,438 @@
-<script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import SpecializationForm from '../components/SpecializationForm.vue'
 
-const projectTitle = ref('IT Specialization Recommender')
-const userName = ref('')
-const errorMessage = ref('')
+<script setup>
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { getQuestions } from '../services/quizService'
+import { getQuizAttempts } from '../http-client'
 
 const router = useRouter()
 
-function startQuiz() {
-  if (!userName.value.trim()) {
-    errorMessage.value = 'Please enter your name before starting the quiz.'
+const userName = ref(localStorage.getItem('userName') || '')
+const nameInput = ref(null)
+
+const canViewResults = ref(false)
+const loading = ref(false)
+const errorMessage = ref('')
+
+const totalQuestions = getQuestions().length
+const totalSpecializations = 5
+
+onMounted(async () => {
+  try {
+    const response = await getQuizAttempts()
+    canViewResults.value =
+      Array.isArray(response?.attempts) &&
+      response.attempts.length > 0
+  } catch {
+    canViewResults.value = false
+  }
+})
+
+function focusName() {
+  document.getElementById('start')?.scrollIntoView({
+    behavior: 'smooth',
+    block: 'center'
+  })
+
+  setTimeout(() => nameInput.value?.focus(), 400)
+}
+
+function exploreSpecializations() {
+  router.push({ name: 'specializations' })
+}
+
+async function startQuiz() {
+  errorMessage.value = ''
+
+  const name = userName.value.trim()
+
+  if (!name || name.length < 2) {
+    errorMessage.value = 'Please enter at least 2 characters.'
+    nameInput.value?.focus()
     return
   }
 
-  errorMessage.value = ''
-  router.push({ name: 'quiz' })
+  loading.value = true
+
+  try {
+    localStorage.setItem('userName', name)
+    await router.push({ name: 'quiz' })
+  } catch {
+    errorMessage.value = 'Unable to open the quiz. Please try again.'
+  } finally {
+    loading.value = false
+  }
+}
+
+function openResults() {
+  router.push({ name: 'results' })
 }
 </script>
 
 <template>
-  <div class="home-page">
-<h1>{{ projectTitle }}</h1>
-    <label for="userName">Enter your name:</label>
+  <main class="home-page">
 
-    <input
-      id="userName"
-      v-model="userName"
-      placeholder="Your name"
-    />
+    <!-- Hero -->
+    <section class="hero">
+      <div class="eyebrow">YOUR NEXT STEP</div>
 
-    <p>{{ userName }}</p>
+      <h1>
+        Find your place<br />
+        in <span>technology.</span>
+      </h1>
 
-    <RouterLink :to="{ name: 'quiz' }">
-      Start quiz
-    </RouterLink>
+      <p>
+        Explore different IT fields and discover
+        what suits you best.
+      </p>
 
-    <SpecializationForm />
-  </div>
+      <div class="hero-actions">
+        <button class="primary-button" @click="focusName">
+          Get started <span>→</span>
+        </button>
+
+        <button class="text-button" @click="exploreSpecializations">
+          Explore fields
+        </button>
+      </div>
+    </section>
+
+    <!-- Overview -->
+    <section class="stats">
+      <div class="stat">
+        <strong>{{ totalQuestions }}</strong>
+        <span>Questions</span>
+      </div>
+
+      <div class="stat">
+        <strong>{{ String(totalSpecializations).padStart(2, '0') }}</strong>
+        <span>IT fields</span>
+      </div>
+
+      <div class="stat">
+        <strong>01</strong>
+        <span>Personal path</span>
+      </div>
+    </section>
+
+    <!-- Start -->
+    <section id="start" class="start-section">
+      <div class="section-heading">
+        <span class="eyebrow">GET STARTED</span>
+        <h2>Let's begin.</h2>
+      </div>
+
+      <form @submit.prevent="startQuiz">
+        <label for="userName">Name</label>
+
+        <input
+          id="userName"
+          ref="nameInput"
+          v-model="userName"
+          type="text"
+          placeholder="Your name"
+          autocomplete="given-name"
+          maxlength="50"
+        />
+
+        <p v-if="errorMessage" class="error-message" role="alert">
+          {{ errorMessage }}
+        </p>
+
+        <button
+          class="primary-button submit-button"
+          type="submit"
+          :disabled="loading"
+        >
+          {{ loading ? 'Loading...' : 'Start quiz' }}
+          <span>→</span>
+        </button>
+      </form>
+
+      <button
+        v-if="canViewResults"
+        class="previous-results"
+        @click="openResults"
+      >
+        View previous results →
+      </button>
+    </section>
+
+    
+  </main>
 </template>
 
 <style scoped>
 .home-page {
+  --background: #080d19;
+  --surface: #101827;
+  --border: #263248;
+  --text: #f1f5f9;
+  --muted: #9aa8bd;
+  --accent: #c99be2;
+
   min-height: 100vh;
-  box-sizing: border-box;
-  padding: 40px 24px;
-  background: #090D16;
-  color: #EAF2FF;
-  font-family: Arial, sans-serif;
+  padding: 0 8%;
+  background: var(--background);
+  color: var(--text);
 }
 
-
-.home-page > h1 {
-  max-width: 800px;
-  margin: 0 auto 24px;
-  text-align: center;
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 800;
-  letter-spacing: -1px;
-  color: #EAF2FF;
-  text-shadow:
-    0 0 5px rgba(255, 45, 149, 0.9),
-    0 0 12px rgba(255, 45, 149, 0.7),
-    0 0 24px rgba(255, 45, 149, 0.45),
-    0 0 42px rgba(255, 45, 149, 0.2);
+/* Hero */
+.hero {
+  max-width: 1000px;
+  margin: auto;
+  padding: 120px 0 90px;
 }
 
-
-.home-page > label {
-  display: block;
-  max-width: 600px;
-  margin: 0 auto 8px;
-  color: #A8B9D6;
+.eyebrow {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 600;
 }
 
-.home-page > input {
-  display: block;
-  width: 100%;
-  max-width: 600px;
-  box-sizing: border-box;
-  margin: 0 auto 18px;
-  padding: 13px 15px;
-  color: #EAF2FF;
-  background: #101827;
-  border: 1px solid #203B5C;
-  border-radius: 9px;
-}
-
-.home-page > input:focus {
-  outline: none;
-  border-color: #008ED6;
-  box-shadow: 0 0 0 3px rgba(0, 142, 214, 0.18);
-}
-
-.home-page > p {
-  max-width: 600px;
-  margin: 0 auto 18px;
-  color: #FF2D95;
-}
-
-.home-page > a {
-  display: block;
-  width: fit-content;
-  margin: 0 auto 36px;
-  padding: 12px 26px;
-  color: white;
-  background: #008ED6;
-  border-radius: 9px;
-  text-decoration: none;
+.hero h1 {
+  margin: 24px 0 18px;
+  font-size: clamp(44px, 6vw, 70px);
+  line-height: 1.12;
+  letter-spacing: -2.5px;
   font-weight: 700;
-  transition: background 0.2s, transform 0.2s;
 }
 
-.home-page > a:hover {
-  background: #0075B5;
-  transform: translateY(-2px);
+.hero h1 span {
+  color: var(--accent);
 }
 
-.home-page > a:focus-visible {
-  outline: 2px solid #FF2D95;
-  outline-offset: 4px;
+.hero p {
+  max-width: 400px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
 }
 
-@media (max-width: 640px) {
-  .home-page {
-    padding: 28px 12px;
-  }
+.hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 30px;
+}
+
+/* Buttons */
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 13px 19px;
+  border: none;
+  border-radius: 6px;
+  background: #9956b5;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.primary-button:hover {
+  background: #ae6bc7;
+}
+
+.primary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.text-button,
+.previous-results {
+  padding: 10px 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.text-button:hover,
+.previous-results:hover {
+  color: var(--accent);
+}
+
+/* Stats */
+.stats {
+  max-width: 1000px;
+  margin: auto;
+  padding: 24px 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 25px;
+  border-right: 1px solid var(--border);
+}
+
+.stat:first-child {
+  padding-left: 0;
+}
+
+.stat:last-child {
+  border-right: none;
+}
+
+.stat strong {
+  color: var(--accent);
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.stat span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Start section */
+.start-section {
+  max-width: 1000px;
+  margin: 85px auto;
+  padding: 38px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.section-heading h2 {
+  margin: 12px 0 0;
+  font-size: 27px;
+  font-weight: 600;
+}
+
+.start-section form {
+  max-width: 390px;
+  margin-top: 25px;
+}
+
+.start-section label {
+  display: block;
+  margin-bottom: 9px;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.start-section input {
+  width: 100%;
+  height: 45px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  background: var(--background);
+  color: white;
+  font-size: 13px;
+  transition: border-color 0.2s;
+}
+
+.start-section input:focus {
+  border-color: var(--accent);
+}
+
+.start-section input::placeholder {
+  color: #718096;
+}
+
+.submit-button {
+  width: 100%;
+  margin-top: 13px;
 }
 
 .error-message {
-  color: #FF2D95;
-  text-align: center;
-  text-shadow: 0 0 8px rgba(255, 45, 149, 0.3);
+  margin-top: 9px;
+  color: #fda4af;
+  font-size: 12px;
 }
 
+.previous-results {
+  display: block;
+  margin-top: 16px;
+  color: var(--accent);
+}
+
+/* Minimal centered watermark */
+footer {
+  max-width: 1000px;
+  min-height: 80px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid var(--border);
+}
+
+footer small {
+  color: #718096;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .home-page {
+    padding: 0 22px;
+  }
+
+  .hero {
+    padding: 85px 0 65px;
+  }
+
+  .hero h1 {
+    font-size: 44px;
+  }
+
+  .hero p {
+    font-size: 13px;
+  }
+
+  .stats {
+    gap: 8px;
+  }
+
+  .stat {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    padding-left: 12px;
+  }
+
+  .stat:first-child {
+    padding-left: 0;
+  }
+
+  .stat strong {
+    font-size: 23px;
+  }
+
+  .stat span {
+    font-size: 10px;
+  }
+
+  .start-section {
+    margin: 60px auto;
+    padding: 26px 20px;
+  }
+
+  .section-heading h2 {
+    font-size: 24px;
+  }
+
+  footer {
+    min-height: 70px;
+  }
+}
 </style>

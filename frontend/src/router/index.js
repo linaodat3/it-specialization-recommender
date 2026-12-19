@@ -1,3 +1,4 @@
+
 import { createRouter, createWebHistory } from 'vue-router'
 
 import HomeView from '../views/HomeView.vue'
@@ -9,7 +10,10 @@ import SpecializationsView from '../views/SpecializationsView.vue'
 import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 
-import { isAuthenticated } from '../http-client'
+import {
+  isAuthenticated,
+  getQuizAttempts
+} from '../http-client'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -61,15 +65,26 @@ const router = createRouter({
       name: 'results',
       component: ResultsView,
       meta: { requiresAuth: true },
-      beforeEnter: () => {
-        const quizCompleted =
-          sessionStorage.getItem('quizCompleted') === 'true'
 
-        if (!quizCompleted) {
+      // Check saved quiz attempts from the backend
+      beforeEnter: async () => {
+        try {
+          const response = await getQuizAttempts()
+
+          const attempts = Array.isArray(response?.attempts)
+            ? response.attempts
+            : []
+
+          if (attempts.length > 0) {
+            return true
+          }
+
+          return { name: 'quiz' }
+        } catch (error) {
+          console.error('Failed to verify quiz attempts:', error)
+
           return { name: 'quiz' }
         }
-
-        return true
       }
     }
   ]
@@ -79,7 +94,10 @@ const router = createRouter({
 router.beforeEach((to) => {
   const authenticated = isAuthenticated()
 
-  if (to.matched.some(route => route.meta.requiresAuth) && !authenticated) {
+  if (
+    to.matched.some(route => route.meta.requiresAuth) &&
+    !authenticated
+  ) {
     return { name: 'login' }
   }
 

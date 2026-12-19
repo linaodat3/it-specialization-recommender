@@ -1,5 +1,4 @@
-
-require('dotenv').config();
+﻿require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
@@ -9,13 +8,18 @@ const connectDB = require('./config/db');
 const specializationRoutes = require('./routes/specializationRoutes');
 const authRoutes = require('./routes/authRoutes');
 const taskRoutes = require('./routes/taskRoutes');
+const quizAttemptRoutes = require('./routes/quizAttemptRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middleware
 app.use(cors({
-  origin: [process.env.CLIENT_URL, 'http://localhost:5173', 'http://localhost:5174'].filter(Boolean)
+  origin: [
+    process.env.CLIENT_URL,
+    'http://localhost:5173',
+    'http://localhost:5174'
+  ].filter(Boolean)
 }));
 
 app.use(express.json({ limit: '1mb' }));
@@ -48,6 +52,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/specializations', specializationRoutes);
 app.use('/api/tasks', taskRoutes);
+app.use('/api/quiz-attempts', quizAttemptRoutes);
 
 // Test Error Route
 app.get('/api/test-error', (req, res, next) => {
